@@ -9,7 +9,7 @@ official product. Inspired by Andrej Karpathy's [usaciv](https://karpathy.ai/usa
 and drawn in code. Not affiliated with any game or publisher.
 
 - 10,191 hexes of 10 km, 160 districts, 29 lenses on people, education, work, home and land
-- District panels with ranks, age groups and workforce; city views; 59 power plants; an almanac of sortable tables
+- District panels with ranks, age groups and workforce; city views; 57 power plants; an almanac of sortable tables
 - Every figure names its source; modelled values are labelled as estimates
 
 ## How borders are drawn

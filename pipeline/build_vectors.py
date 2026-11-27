@@ -98,16 +98,20 @@ if r is not None:
 # ---- power plants: WRI Global Power Plant Database v1.3 (2021)
 pp = RAW + "/wri/global_power_plant_database.csv"
 V["plants"] = []
+# Corrections to the source, each stated in the app's sources sheet. Kot Addu is a gas and oil fired thermal plant; the database lists it as hydro.
+PLANT_FUEL_FIX = {"Kot Addu Power Company ltd.": "Gas"}
 if os.path.exists(pp):
     for row in csv.DictReader(open(pp, encoding="utf-8")):
         if row["country"] != "PAK":
             continue
         mw = float(row["capacity_mw"] or 0)
-        if mw < 10:
+        if mw < 20:          # the smallest entries have the least reliable positions
             continue
         lo, la = float(row["longitude"]), float(row["latitude"])
         yr = row.get("commissioning_year") or ""
-        V["plants"].append(dict(n=row["name"].strip(), mw=round(mw, 1), f=row["primary_fuel"], y=int(float(yr)) if yr else None,
+        name = row["name"].strip().replace("QeA}", "Quaid-e-Azam Solar Park:")
+        fuel = PLANT_FUEL_FIX.get(name, row["primary_fuel"])
+        V["plants"].append(dict(n=name, mw=round(mw, 1), f=fuel, fixed=name in PLANT_FUEL_FIX, y=int(float(yr)) if yr else None,
                                 xy=pt(lo, la), lon=round(lo, 4), lat=round(la, 4)))
     V["plants"].sort(key=lambda q: -q["mw"])
     print("power plants:", len(V["plants"]), "total MW", round(sum(q["mw"] for q in V["plants"])), [(q["n"], q["mw"], q["f"]) for q in V["plants"][:8]])

@@ -84,6 +84,8 @@ def indicators(r, merged=False):
     )
 
 
+rows, cols = np.divmod(np.arange(N), COLS)
+cx, cy = hex_center(cols, rows)
 # ---------------------------------------------------------------- hex population (modelled)
 dist = G["dist"].astype(int); zone = G["zone"]; wp = G["pop"].copy()
 grp_of_hex = np.where(dist < 255, np.array(group + [0] * 96)[np.minimum(dist, len(group) - 1)], -1)
@@ -96,12 +98,17 @@ for g in set(group):
         pop[m] = wp[m] * f
         scale_report.append(f)
 pop[zone != 1] = 0
+NOHEX = {}
+for g in set(group):
+    if g in raw and not ((grp_of_hex == g) & (zone == 1)).any():
+        hi = int(hex_index(bd[g]["lon"], bd[g]["lat"]))
+        if hi >= 0 and zone[hi] == 1:
+            pop[hi] += raw[g]["pop"]; NOHEX[g] = hi
+            print("district smaller than a hex:", bd[g]["name"], "-> its", int(raw[g]["pop"]), "people added to the hex under its centre (district", bd[dist[hi]]["name"] + ")")
 print("hex population: scaled districts", len(scale_report), "factor median %.2f range %.2f-%.2f" % (np.median(scale_report), min(scale_report), max(scale_report)))
 print("total modelled population on map: %.1fM" % (pop.sum() / 1e6))
 
 # ---------------------------------------------------------------- districts out
-rows, cols = np.divmod(np.arange(N), COLS)
-cx, cy = hex_center(cols, rows)
 prov_tot = collections.defaultdict(lambda: collections.defaultdict(float)); nat = collections.defaultdict(float)
 for g, r in raw.items():
     for k, v in r.items():
@@ -112,8 +119,9 @@ for i, d in enumerate(bd):
     g = group[i]
     ind = indicators(raw.get(g), merged=single[g] > 1)
     districts.append(dict(name=d["name"].replace("Leiah", "Layyah").replace("D. I. Khan", "Dera Ismail Khan"), prov=d["prov"], hexes=int(m.sum()),
-                          x=round(float(cx[m].mean()), 1) if m.any() else None, y=round(float(cy[m].mean()), 1) if m.any() else None,
-                          group=g, note=NOTES.get(norm(d["name"])), d=ind,
+                          x=round(float(cx[m].mean()), 1) if m.any() else round(float(to_map(d["lon"], d["lat"])[0]), 1),
+                          y=round(float(cy[m].mean()), 1) if m.any() else round(float(to_map(d["lon"], d["lat"])[1]), 1),
+                          group=g, note=NOTES.get(norm(d["name"])) or ("This district is smaller than one hex, so it has no hex of its own. Its people are counted in the hex under its centre, which is drawn as " + bd[dist[NOHEX[i]]]["name"] + "." if i in NOHEX else None), d=ind,
                           popModel=int(pop[m].sum()), popWorldPop2020=int(wp[m].sum())))
 nodata = [d["name"] for d in districts if d["d"] is None]
 print("districts without census tables:", len(nodata), collections.Counter(d["prov"] for d in districts if d["d"] is None))
@@ -156,7 +164,7 @@ for line in open(RAW + "/geonames/PK.txt", encoding="utf-8"):
     for nm in {f[1], f[2], *f[3].split(",")}:
         if nm:
             gn[norm(nm)].append(rec)
-GN_ALIAS = {"SAMMUNDARI": "Samundri", "FEROZEWALA": "Ferozwala", "HAROONABAD": "Harunabad", "KAHROR PACCA": "Kahror Pakka",
+GN_ALIAS = {"SAMMUNDARI": "Samundri", "NANKANA": "Nankana Sahib", "FEROZEWALA": "Ferozwala", "HAROONABAD": "Harunabad", "KAHROR PACCA": "Kahror Pakka",
             "TAKHT BHAI": "Takht-i-Bahi", "FAROOQ ABAD": "Farooqabad", "GHAKKHAR": "Ghakhar", "DERA ALLAH YAR": "Dera Allahyar",
             "USTA MUHAMMAD": "Usta Muhammad", "BARRI KOT": "Barikot", "HUJRA SHAH MUQEEM": "Hujra Shah Muqim", "CHOWK AZAM": "Chowk Azam","MINGORA": "Mingora", "KAMBAR": "Qambar", "SHAHEED BENAZIRABAD": "Nawabshah", "NAWABSHAH": "Nawabshah", "DERA GHAZI KHAN": "Dera Ghazi Khan"}
 
@@ -166,10 +174,21 @@ def locate(c):
     di = bidx.get(key)
     cands = gn.get(norm(GN_ALIAS.get(c["name"], c["name"])), [])
     best = None
+    if di is None:
+        return None
+    m = (grp_of_hex == group[di]) & (zone == 1)
+    if c["district"] in METRO:                    # a metro spans several districts: accept a point in any of them
+        ds = {bidx.get((c["prov"], ALIAS.get(norm(k), norm(k)))) for k, v in METRO.items() if v == METRO[c["district"]]}
+        m = np.isin(grp_of_hex, [group[d] for d in ds if d is not None]) & (zone == 1)
     for la, lo, p, nm in cands:
-        if di is not None:
+        if m.any():
+            x, y = to_map(lo, la)
+            km = float(np.hypot(cx[m] - x, cy[m] - y).min())
+            if km > 16:
+                continue
+        else:
             km = 111 * math.hypot(la - bd[di]["lat"], (lo - bd[di]["lon"]) * math.cos(math.radians(la)))
-            if km > 110:
+            if km > 25:
                 continue
         if best is None or p > best[2]:
             best = (la, lo, p, nm)
@@ -207,7 +226,14 @@ capitals = {"Islamabad": "national", "Lahore": "provincial", "Karachi": "provinc
             "Muzaffarabad": "territory", "Gilgit": "territory"}
 for c in out_cities:
     c["cap"] = capitals.get(c["n"])
-    hi = int(hex_index(c["lon"], c["lat"])); c["hex"] = hi
+    hi = int(hex_index(c["lon"], c["lat"]))
+    if c["src"] == "census" and c["n"] != "Karachi":      # snap to the nearest hex of the district the census lists
+        di = bidx.get((c["prov"], ALIAS.get(norm(c["district"]), norm(c["district"]))))
+        m = (grp_of_hex == group[di]) & (zone == 1) if di is not None else None
+        if m is not None and m.any() and not (hi >= 0 and m[hi]):
+            x, y = to_map(c["lon"], c["lat"]); idx = np.flatnonzero(m)
+            hi = int(idx[np.argmin(np.hypot(cx[idx] - x, cy[idx] - y))])
+    c["hex"] = hi
     c["dist"] = int(dist[hi]) if hi >= 0 and dist[hi] < 255 else None
 
 # ---------------------------------------------------------------- write
@@ -218,8 +244,13 @@ vec["cities"] = out_cities
 plants = []
 for q in vec.get("plants", []):
     hi = int(hex_index(q["lon"], q["lat"]))
+    if hi >= 0 and zone[hi] != 1:                 # coastal plants can fall on a sea hex: use the nearest administered hex within 12 km
+        x, y = to_map(q["lon"], q["lat"]); idx = np.flatnonzero(zone == 1); dk = np.hypot(cx[idx] - x, cy[idx] - y)
+        hi = int(idx[np.argmin(dk)]) if dk.min() <= 12 else -1
     if hi >= 0 and zone[hi] == 1:
         q["dist"] = int(dist[hi]); plants.append(q)
+    else:
+        print("  plant outside the administered area, dropped:", q["n"], q["mw"])
 print("power plants in administered area:", len(plants), "of", len(vec.get("plants", [])))
 vec["plants"] = plants
 json.dump(vec, open(WEB + "/vectors.json", "w"), separators=(",", ":"))

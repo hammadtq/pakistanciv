@@ -85,7 +85,7 @@ const LENSES = [
   { g: 'Work', id: 'agri', name: 'Farm work', unit: '% of employed people working their own or family farm', ramp: 'green', key: 'agri', src: C23(14) },
   { g: 'Work', id: 'wPaid', name: 'Paid employees', unit: '% of employed people working for a wage or salary', ramp: 'blue', key: 'wPaid', src: C23(14) },
   { g: 'Work', id: 'wSelf', name: 'Self-employed', unit: '% of employed people working for themselves outside farming', ramp: 'gold', key: 'wSelf', src: C23(14) },
-  { g: 'Work', id: 'unemp', name: 'Unemployment', unit: '% of the labour force (employed plus unemployed) without work', ramp: 'red', key: 'unemp', src: C23(14) },
+  { g: 'Work', id: 'unemp', name: 'Unemployment', unit: '% of the labour force (employed plus unemployed) without work, as recorded by the census', ramp: 'red', key: 'unemp', src: C23(14) + '. The census counts this differently from the Labour Force Survey, which reports a much lower national rate.' },
   { g: 'Home', id: 'pakka', name: 'Pakka housing', unit: '% of homes built of brick or concrete', ramp: 'gold', key: 'pakka', src: C23(20) },
   { g: 'Home', id: 'elec', name: 'Grid electricity', unit: '% of households lighting with grid electricity', ramp: 'gold', key: 'elec', src: C23(22) },
   { g: 'Home', id: 'solar', name: 'Solar lighting', unit: '% of households lighting with solar panels', ramp: 'gold', key: 'solar', src: C23(22) },
@@ -388,9 +388,10 @@ function draw() {
   if (S.layers.air && k > 1.1) { for (const a of vec.airports) { if (!on(a)) continue; const x = sx(a.x), y = sy(a.y), r = a.big ? 8 : 6.5; roundel(x + 12, y - 12, r, '#233f59', 'air', '#cfe6f7');
       if (k > 3 && S.layers.labels) text(a.iata, x + 12, y - 12 - r - 6, { font: `600 9.5px ${SANS}`, fill: '#dff0fb', halo: 'rgba(10,25,40,.8)', hw: 2.5 }); }
     for (const p of vec.ports) { if (!on(p)) continue; roundel(sx(p.x), sy(p.y) + 12, 7.5, '#1c4a66', 'port', '#cfe6f7'); } }
+  const plantLabels = [];
   if (S.layers.power && k > 1.5) for (const q of vec.plants) { if (!(q.mw >= 900 || (k > 2.6 && q.mw >= 250) || k > 4.5) || !on(q)) continue; const x = sx(q.x), y = sy(q.y), r = clamp(4.5 + Math.sqrt(q.mw) / 14 + k * 0.25, 6, 12);
     roundel(x - 11, y + 11, r, FUEL[q.f] ? FUEL[q.f][1] : '#4a4038', 'bolt', '#fff3c4'); q._at = [x - 11, y + 11, r];
-    if (k > 5.5 && S.layers.labels && free(x - 70, y + 11 + r, 140, 15)) text(`${q.n} · ${mwFmt(q.mw)}`, x - 11, y + 11 + r + 8, { font: `600 10.5px ${SANS}`, fill: '#fff3c4', halo: 'rgba(20,16,8,.85)', hw: 3 }); }
+    if (k > 5.5 && S.layers.labels) plantLabels.push([q, x - 11, y + 11 + r + 8]); }
   if (S.city && k > 4) for (const i of S.city.hexes) { const x = sx(HX[i]), y = sy(HY[i]) + HS * k * 0.62; if (x < -60 || y < -20 || x > VW + 60 || y > VH + 20) continue;
     const t = '≈' + short(pop[i]); ctx.font = `600 11px ${SANS}`; const tw = ctx.measureText(t).width + 12; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 9, tw, 18, 9); ctx.fillStyle = 'rgba(12,30,24,.88)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,217,106,.55)'; ctx.lineWidth = 1; ctx.stroke();
     text(t, x, y + 0.5, { font: `600 11px ${SANS}`, fill: '#fff3c4' }); }
@@ -411,6 +412,7 @@ function draw() {
     if (c.cap) { ctx.fillStyle = '#f1d892'; ctx.beginPath(); const sxs = tx + 4, sys = by + bh / 2; for (let m = 0; m < 10; m++) { const a = -Math.PI / 2 + m * Math.PI / 5, rr = m & 1 ? 2 : 4.6; ctx.lineTo(sxs + Math.cos(a) * rr, sys + Math.sin(a) * rr); } ctx.fill(); tx += 12; }
     text(label, tx, by + bh / 2 + 0.5, { font: `600 ${fs}px ${SANS}`, fill: '#fbf5e2', align: 'left' });
   }
+  for (const [q, x, y] of plantLabels) if (free(x - 60, y - 8, 120, 15)) text(`${q.n} · ${mwFmt(q.mw)}`, x, y, { font: `600 10.5px ${SANS}`, fill: '#fff3c4', halo: 'rgba(20,16,8,.85)', hw: 3 });
   drawMini();
 }
 const PROVCOL = { Punjab: '#2f7d4f', Sindh: '#2f6f9a', 'Khyber Pakhtunkhwa': '#8a5a2b', Balochistan: '#a2562f', Islamabad: '#7a4f9a', 'Azad Kashmir': '#4f6f3a', 'Gilgit Baltistan': '#4a6f86' };
@@ -544,8 +546,8 @@ function panelDistrict(d) {
       h += `<div class="sec">Education</div>` + row('Literacy, age 10+', x.lit, 'lit') + row('Women’s literacy', x.litF, 'litF') + row('Men’s literacy', x.litM, 'litM') + row('Literacy in urban areas', x.litUrban, 'litUrban') + row('Never attended school, age 5+', x.never, 'never') + `<div class="key">${num(x.oosc)} children aged 5–16 out of school${x.ooscUrban ? `, ${num(x.ooscUrban)} of them in urban areas` : ''}</div>`;
     } else if (tab === 'work') {
       h += figures('Workforce', 'by employment status', WORKP.map(([k, l, c]) => ({ l, c, v: x[k] })), x.employed, 'workers', WORKP.map(([k]) => NAT[k]));
-      h += `<div class="sec">Work</div>` + row('Employed, age 10+', x.emp, 'emp', 70) + row('Unemployed, share of labour force', x.unemp, 'unemp', 40) + row('Women among the employed', x.empWomen, 'empWomen', 60) + row('Working own or family farm', x.agri, 'agri');
-      h += `<div class="key">The census records employment status, not occupation or industry, for districts.</div>`;
+      h += `<div class="sec">Work</div>` + row('Employed, age 10+', x.emp, 'emp', 70) + row('Unemployed, share of labour force (census count)', x.unemp, 'unemp', 50) + row('Women among the employed', x.empWomen, 'empWomen', 60) + row('Working own or family farm', x.agri, 'agri');
+      h += `<div class="key">The census records employment status, not occupation or industry, for districts. Its unemployment count is much higher than the Labour Force Survey’s rate, which is measured differently.</div>`;
     } else if (tab === 'home') {
       h += `<div class="sec">Home</div>` + row('Pakka (brick or concrete) homes', x.pakka, 'pakka') + row('Lit by grid electricity', x.elec, 'elec') + row('Lit by solar panels', x.solar, 'solar') + row('Cook with gas', x.gas, 'gas') + row('Cook with wood', x.wood, 'wood') + row('Drinking water inside the home', x.waterIn, 'waterIn') + row('Tap water', x.tap, 'tap') + row('Flush toilet', x.flush, 'flush') + row('No toilet', x.noToilet, 'noToilet', 60) + row('Renting', x.rented, 'rented', 50) + row('One-room homes', x.oneRoom, 'oneRoom');
     }
@@ -553,7 +555,7 @@ function panelDistrict(d) {
     h += `<div class="big"><div><b>${short(d.popWorldPop2020)}</b><span>People · 2020 est.</span></div><div><b>${num(d.hexes * grid.hexArea)}</b><span>km² (hex area)</span></div><div><b>${num(d.emax)} m</b><span>Highest point</span></div></div>`;
     h += `<div class="note">District tables from Census 2023 have not been published for ${esc(provName(d.prov))}, so the census lenses show no data here. The population figure is a WorldPop 2020 model estimate, not a census count.</div>`;
   }
-  if (!x || tab === 'land') h += `<div class="sec">Land</div>` + row('Average elevation', me, '', 5500, (v) => num(v) + ' m') + row('Under crops', cr, '', 100, (v) => v.toFixed(0) + '%') + row('Under trees', tr, '', 100, (v) => v.toFixed(0) + '%') + `<div class="key">Highest point about ${num(d.emax)} m · ${d.hexes} hexes of ${Math.round(grid.hexArea)} km²</div>`;
+  if (!x || tab === 'land') h += `<div class="sec">Land</div>` + row('Average elevation', me, '', 5500, (v) => num(v) + ' m') + row('Under crops', cr, '', 100, (v) => v.toFixed(0) + '%') + row('Under trees', tr, '', 100, (v) => v.toFixed(0) + '%') + (d.hexes ? `<div class="key">Highest point about ${num(d.emax)} m · ${d.hexes} hexes of ${Math.round(grid.hexArea)} km²</div>` : '');
   if (d.note) h += `<div class="note">${esc(d.note)}</div>`;
   h += `<div class="key"><u></u>White tick marks the Pakistan average.</div><div class="cite">${x ? 'Census 2023, Pakistan Bureau of Statistics, tables 1, 5, 12, 14, 18, 20 and 22–25. ' : ''}Land: ESA WorldCover 2021 and AWS Terrain Tiles, averaged over ${d.hexes} hexes. Titles are playful labels awarded by fixed rules; hover one to see its rule.</div>`;
   return h;
@@ -602,7 +604,7 @@ function select(p, quiet) {
   else if (p.t === 'plant') { const q = p.o, d = D[q.dist]; h = `<div class="eyebrow">Power plant</div><h2>${esc(q.n)}</h2><div class="sub">${d ? esc(d.name) + ' district · ' + esc(provName(d.prov)) : ''}</div><span class="tag">${(FUEL[q.f] || [q.f])[0]}</span>` +
       `<div class="big"><div><b>${mwFmt(q.mw)}</b><span>Capacity</span></div><div><b>${q.y || '–'}</b><span>Opened</span></div><div><b>#${vec.plants.indexOf(q) + 1}</b><span>of ${vec.plants.length} by size</span></div></div>` +
       (d ? `<div class="row"><button class="lens" data-d="${q.dist}" style="padding-left:0">Open ${esc(d.name)} district →</button></div>` : '') +
-      `<div class="cite">World Resources Institute, Global Power Plant Database v1.3.0 (2021). The list stops in 2021, so newer plants are missing and some capacities are out of date. Position as listed there.</div>`; }
+      `<div class="cite">World Resources Institute, Global Power Plant Database v1.3.0 (2021). The list stops in 2021, so newer plants are missing and some capacities are out of date or understated. Position as listed there.${q.fixed ? ' Fuel corrected here: the database lists this plant as hydro.' : ''}</div>`; }
   else if (p.t === 'air') h = `<h2>${esc(p.o.c || p.o.n)}</h2><div class="sub">${esc(p.o.n)}</div><span class="tag">${p.o.iata}</span><span class="tag">${p.o.big ? 'Large airport' : 'Airport'}</span><div class="cite">Civil airport with scheduled service. Source: OurAirports.</div>`;
   else if (p.t === 'port') h = `<h2>${esc(p.o.n)}</h2><div class="sub">Seaport</div>`;
   else if (p.t === 'disputed') h = `<h2>Disputed territory</h2><div class="sub">Hatched area</div><p style="line-height:1.55;margin:12px 0 0">This area appears on Pakistan’s official map but is not administered by Pakistan, so the map shows no data for it. Jammu &amp; Kashmir is disputed between Pakistan and India and its final status is undecided. The dashed line is the Line of Control.</p><div class="row"><button class="lens" id="openAbout" style="padding-left:0">How borders are drawn here →</button></div>`;
@@ -656,7 +658,7 @@ const SOURCES = [
   ['Outer outline', 'Natural Earth 10 m, Pakistan point-of-view boundary set.', 'Extent of the hatched areas', 'Public domain'],
   ['Neighbours, rivers, lakes', 'Natural Earth 10 m cultural and physical vectors.', 'Context map and water', 'Public domain'],
   ['Roads and railways', vec.roadSrc === 'osm' ? '© OpenStreetMap contributors. Motorways, trunk and primary roads, and railway lines inside Pakistan, simplified.' : 'Natural Earth 10 m roads and railroads.', 'Transport layers', vec.roadSrc === 'osm' ? 'ODbL 1.0' : 'Public domain'],
-  ['Power plants', 'World Resources Institute, Global Power Plant Database v1.3.0 (2021). Plants of 10 MW and over.', `${vec.plants.length} plants; the list stops in 2021`, 'CC BY 4.0'],
+  ['Power plants', 'World Resources Institute, Global Power Plant Database v1.3.0 (2021). Plants of 20 MW and over. One correction: Kot Addu is shown as gas-fired; the database lists it as hydro.', `${vec.plants.length} plants; the list stops in 2021`, 'CC BY 4.0'],
   ['Elevation', 'AWS Terrain Tiles (Mapzen), built from SRTM and other open elevation data.', 'Hillshading, mountains, elevation lens', 'Open, attribution required'],
   ['Land cover', 'ESA WorldCover 2021 v200, 10 m, resampled to 1 km.', 'Terrain type, cropland and tree-cover lenses', 'CC BY 4.0'],
   ['Population grid', 'WorldPop 2020, 1 km, UN-adjusted.', 'Where people live inside each district (modelled)', 'CC BY 4.0'],
@@ -680,7 +682,9 @@ function openAbout() {
   <li><b>Azad Jammu &amp; Kashmir and Gilgit-Baltistan</b> are not in the published 2023 district tables, so the census lenses are hatched there. Their population figures are WorldPop 2020 model estimates and are labelled as such.</li>
   <li><b>City view:</b> selecting a city highlights the hexes it most plausibly fills, growing outward from its centre through the most populated neighbouring hexes until the modelled people match the census figure. The buildings, fields and trees are drawn from each hex’s data and are not a street map.</li>
   <li><b>Workforce</b> is by employment status (wage, self-employed, employer, farm, family help). The census does not publish occupation or industry for districts.</li>
-  <li><b>Power plants</b> come from a 2021 global list, so recent plants are missing.</li>
+  <li><b>Power plants</b> come from a 2021 global list, so recent plants are missing and some capacities are understated. It is the weakest layer here.</li>
+  <li><b>Central Karachi</b> is smaller than one hex, so it has no hex of its own; its people are counted in the hex under its centre. It is in the Almanac and the search.</li>
+  <li><b>Towns:</b> a town is placed only where a gazetteer point lies inside the district the census lists it under. Sixteen census towns of 60,000 to 180,000 people have no such match and are not on the map.</li>
   <li><b>Cities</b> use Census 2023 table 2, which lists urban localities. A city here is the sum of the localities that carry its name, so cantonments count with their city; Karachi and Lahore are all urban localities of their districts. Other definitions give other totals.</li>
   <li><b>District matching:</b> the boundary file predates two changes. Keamari (split from Karachi West in 2020) is shown with West Karachi, and Lehri is shown with Sibi, as the census reports it.</li>
   <li><b>Not included:</b> there are no official GDP or income figures for districts or cities in Pakistan, so none are shown. The census tables on religion and mother tongue are not used. No military sites are mapped.</li>
@@ -694,7 +698,7 @@ $('aboutBtn').onclick = openAbout; $('aboutClose').onclick = () => { $('about').
 // ───────────────────────────────────────────────────────────── top bar
 { const gw = vec.plants.reduce((a, q) => a + q.mw, 0), chips = [['People', short(NAT.pop), `${num(NAT.pop)} people. Census 2023, table 1. Excludes Azad J&K and Gilgit-Baltistan.`], ['Literacy', NAT.lit + '%', 'Literate, age 10 and over. Census 2023, table 12.'],
     ['Urban', NAT.urban + '%', 'Living in urban areas. Census 2023, table 1.'], ['Growth', NAT.growth + '%', 'Average annual growth 2017–2023. Census 2023, table 1.'], ['Under 15', NAT.u15 + '%', 'Share of people under 15. Census 2023, table 5.'],
-    ['Out of school', short(NAT.oosc), `${num(NAT.oosc)} children aged 5–16. Census 2023, table 12.`], ['Mapped power', mwFmt(gw), `${vec.plants.length} mapped plants of 10 MW and over; not the national total. WRI Global Power Plant Database, 2021.`]];
+    ['Out of school', short(NAT.oosc), `${num(NAT.oosc)} children aged 5–16. Census 2023, table 12.`], ['Mapped power', mwFmt(gw), `${vec.plants.length} mapped plants of 20 MW and over; not the national total. WRI Global Power Plant Database, 2021.`]];
   $('chips').innerHTML = chips.map((c) => `<span class="chip" title="${esc(c[2])}"><i>${c[0]}</i><b>${c[1]}</b></span>`).join(''); }
 // ───────────────────────────────────────────────────────────── almanac
 const ALM = { tab: 'd', sort: 2, dir: -1 };
@@ -708,7 +712,7 @@ function renderAlm() { const T = ALMT[ALM.tab], col = T.cols[ALM.sort], rows = T
   $('almBody').innerHTML = `<h2>Almanac</h2><div class="tabs">${Object.keys(ALMT).map((k) => `<button data-at="${k}" class="${k === ALM.tab ? 'on' : ''}">${ALMT[k].name} · ${ALMT[k].rows().length}</button>`).join('')}</div>` +
     `<div class="tw"><table class="alm"><tr><th>#</th>${T.cols.map((c, i) => `<th data-s="${i}" class="${i === ALM.sort ? 'on' : ''}">${c[0]}${i === ALM.sort ? (ALM.dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}</tr>` +
     rows.map((r, n) => `<tr data-r="${T.rows().indexOf(r)}"><td>${n + 1}</td>${T.cols.map((c) => { const v = c[1](r); return `<td>${v == null || v === '' ? '–' : c[2] ? c[2](v) : esc(v)}</td>`; }).join('')}</tr>`).join('') + `</table></div>` +
-    `<p class="cite">${ALM.tab === 'p' ? 'World Resources Institute, Global Power Plant Database v1.3.0 (2021); plants of 10 MW and over inside the administered area.' : ALM.tab === 'c' ? 'Census 2023, table 2. A city is the sum of the urban localities that carry its name.' : 'Census 2023, tables 1, 5, 12, 14 and 22. Districts of Azad J&K and Gilgit-Baltistan have no published tables and are not listed.'} Click a column to sort, a row to go there.</p>`;
+    `<p class="cite">${ALM.tab === 'p' ? 'World Resources Institute, Global Power Plant Database v1.3.0 (2021); plants of 20 MW and over inside the administered area.' : ALM.tab === 'c' ? 'Census 2023, table 2. A city is the sum of the urban localities that carry its name.' : 'Census 2023, tables 1, 5, 12, 14 and 22. Districts of Azad J&K and Gilgit-Baltistan have no published tables and are not listed.'} Click a column to sort, a row to go there.</p>`;
   $('almBody').querySelectorAll('[data-at]').forEach((b) => b.onclick = () => { ALM.tab = b.dataset.at; ALM.sort = 2; ALM.dir = -1; renderAlm(); });
   $('almBody').querySelectorAll('th[data-s]').forEach((b) => b.onclick = () => { const i = +b.dataset.s; if (ALM.sort === i) ALM.dir = -ALM.dir; else { ALM.sort = i; ALM.dir = typeof T.cols[i][1](T.rows()[0]) === 'string' ? 1 : -1; } renderAlm(); });
   $('almBody').querySelectorAll('tr[data-r]').forEach((b) => b.onclick = () => { $('alm').hidden = true; T.go(T.rows()[+b.dataset.r]); }); }

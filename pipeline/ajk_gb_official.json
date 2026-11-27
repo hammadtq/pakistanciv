@@ -1,0 +1,32 @@
+{
+  "_about": "District figures for Azad Jammu & Kashmir and Gilgit-Baltistan, transcribed by hand from official booklets because the Pakistan Bureau of Statistics has not published Census 2023 district tables for them. build_data.py checks the totals.",
+  "ajk": {
+    "source": "AJ&K Bureau of Statistics, Planning & Development Department, \"Azad Jammu & Kashmir at a Glance 2025\", pages 3-5, citing Population & Housing Census 2023, Pakistan Bureau of Statistics.",
+    "url": "https://pndajk.gov.pk/uploadfiles/downloads/AJK%20At%20a%20Glance%202025.pdf",
+    "total2023": 4333467,
+    "columns": ["rural2023", "urban2023", "total2023", "male2023", "female2023", "pop2017_million", "growth_2017_2023_pct"],
+    "districts": {
+      "Muzaffarabad": [529144, 174517, 703661, 357202, 346426, 0.651, 1.30],
+      "Neelum": [199721, 21791, 221512, 113959, 107543, 0.190, 2.63],
+      "Jhelum Valley": [236485, 20574, 257059, 129498, 127557, 0.226, 2.16],
+      "Bagh": [357772, 79023, 436795, 219863, 216923, 0.372, 2.73],
+      "Haveli": [163274, 7554, 170828, 88044, 82779, 0.146, 2.63],
+      "Poonch": [410731, 134167, 544898, 269266, 275621, 0.500, 1.49],
+      "Sudhnoti": [258531, 55140, 313671, 156665, 157001, 0.298, 0.89],
+      "Kotli": [716126, 88139, 804265, 384243, 419999, 0.774, 0.68],
+      "Mirpur": [272508, 169276, 441784, 225046, 216725, 0.457, -0.42],
+      "Bhimber": [390858, 48136, 438994, 211548, 227424, 0.419, 0.91]
+    }
+  },
+  "gb": {
+    "source": "Statistical & Research Cell, Planning & Development Department, Government of Gilgit-Baltistan, \"Gilgit-Baltistan at a Glance 2022\" (published 2023), page 1, citing Population Census 2017.",
+    "url": "https://web.archive.org/web/20260115161709/http://src.pnd.gog.pk/GBatGlance/GBatGlance2023.pdf",
+    "total2017": 1492924,
+    "columns": ["area_sqkm", "pop2017"],
+    "districts": {
+      "Astore": [5411, 95416], "Diamer": [7234, 269772], "Ghanche": [8531, 156697], "Ghizer": [12381, 172696], "Gilgit": [4208, 285236],
+      "Hunza": [10109, 51372], "Kharmang": [6144, 54613], "Nagar": [4137, 71746], "Shigar": [4173, 74540], "Skardu": [10168, 260836]
+    },
+    "boundary_to_2017_district": {"Diamir": "Diamer", "Darel": "Diamer", "Tangir": "Diamer", "Gupis-Yasin": "Ghizer", "Rondu": "Skardu"}
+  }
+}

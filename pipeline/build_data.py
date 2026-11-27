@@ -98,6 +98,23 @@ for g in set(group):
         pop[m] = wp[m] * f
         scale_report.append(f)
 pop[zone != 1] = 0
+# Azad J&K and Gilgit-Baltistan: official district figures transcribed from government booklets (see the JSON file)
+OFF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ajk_gb_official.json")))
+assert sum(v[2] for v in OFF["ajk"]["districts"].values()) == OFF["ajk"]["total2023"], "AJK districts do not sum to the printed total"
+assert all(v[0] + v[1] == v[2] for v in OFF["ajk"]["districts"].values()), "AJK rural + urban != total"
+assert sum(v[1] for v in OFF["gb"]["districts"].values()) == OFF["gb"]["total2017"], "GB districts do not sum to the printed total"
+PART = {}
+for i, d in enumerate(bd):
+    if d["prov"] == "Azad Kashmir":
+        v = OFF["ajk"]["districts"][d["name"]]
+        PART[i] = dict(src="ajk23", pop=v[2], urban=round(100 * v[1] / v[2], 1), growth=v[6], pop2017=int(round(v[5] * 1e6)), male=v[3], female=v[4])
+        m = (dist == i) & (zone == 1)
+        if wp[m].sum() > 0:
+            pop[m] = wp[m] * v[2] / wp[m].sum()
+    elif d["prov"] == "Gilgit Baltistan":
+        parent = OFF["gb"]["boundary_to_2017_district"].get(d["name"], d["name"]); v = OFF["gb"]["districts"][parent]
+        PART[i] = dict(src="gb17", pop2017=v[1], area=v[0], density2017=round(v[1] / v[0], 1), parent=parent if parent != d["name"] and parent != "Diamer" or d["name"] in ("Darel", "Tangir") else None)
+print("official AJK/GB figures attached to", len(PART), "districts; AJK hex population scaled to", OFF["ajk"]["total2023"])
 NOHEX = {}
 for g in set(group):
     if g in raw and not ((grp_of_hex == g) & (zone == 1)).any():
@@ -122,7 +139,7 @@ for i, d in enumerate(bd):
                           x=round(float(cx[m].mean()), 1) if m.any() else round(float(to_map(d["lon"], d["lat"])[0]), 1),
                           y=round(float(cy[m].mean()), 1) if m.any() else round(float(to_map(d["lon"], d["lat"])[1]), 1),
                           group=g, note=NOTES.get(norm(d["name"])) or ("This district is smaller than one hex, so it has no hex of its own. Its people are counted in the hex under its centre, which is drawn as " + bd[dist[NOHEX[i]]]["name"] + "." if i in NOHEX else None), d=ind,
-                          popModel=int(pop[m].sum()), popWorldPop2020=int(wp[m].sum())))
+                          p=PART.get(i), popModel=int(pop[m].sum()), popWorldPop2020=int(wp[m].sum())))
 nodata = [d["name"] for d in districts if d["d"] is None]
 print("districts without census tables:", len(nodata), collections.Counter(d["prov"] for d in districts if d["d"] is None))
 summary = dict(national=indicators(nat, True), provinces={p: indicators(r, True) for p, r in prov_tot.items()})

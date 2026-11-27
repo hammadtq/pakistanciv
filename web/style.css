@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass2);outline
 #legend .src{margin-top:6px;font-size:10.5px;color:var(--faint);line-height:1.35}
 #legend .est{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#7a4a12;color:#ffd9a0;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
 #legend .nd{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:10.5px;color:var(--dim)}
-#legend .nd i{width:14px;height:9px;border-radius:2px;background:repeating-linear-gradient(45deg,#6d7570 0 2px,#525a56 2px 4px)}
+#legend .nd i{width:14px;height:9px;border-radius:2px;background:#686e6a}
 
 #panel{position:fixed;top:58px;right:16px;width:330px;max-height:calc(100% - 118px);overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px 16px 13px;z-index:7;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 #panelClose,#aboutClose,#almClose{position:absolute;top:6px;right:9px;font-size:20px;color:var(--dim);line-height:1}

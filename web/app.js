@@ -69,7 +69,7 @@ const C23 = (t) => `Census 2023, Pakistan Bureau of Statistics, table ${t}`;
 const pc = (v) => v == null ? '–' : v.toFixed(1) + '%';
 const LENSES = [
   { g: 'People', id: 'popd', name: 'Population density', unit: 'people per km², per hex', ramp: 'magma', hexFn: (i) => pop[i] / grid.hexArea, lo: 2, hi: 6000, log: true, est: true,
-    src: 'Modelled: WorldPop 2020 1 km grid, rescaled so each district sums to its Census 2023 total. Azad J&K and Gilgit-Baltistan use WorldPop 2020 unscaled.', fmt: (v) => v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1), natKey: 'density' },
+    src: 'Modelled: WorldPop 2020 1 km grid, rescaled so each district sums to its Census 2023 total. Gilgit-Baltistan uses WorldPop 2020 unscaled.', fmt: (v) => v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1), natKey: 'density' },
   { g: 'People', id: 'urban', name: 'Urban share', unit: '% of population living in urban areas', ramp: 'gold', key: 'urban', src: C23(1) },
   { g: 'People', id: 'growth', name: 'Population growth', unit: 'average annual growth 2017–2023, %', ramp: 'teal', key: 'growth', src: C23(1), fmt: (v) => v.toFixed(2) + '%' },
   { g: 'People', id: 'hhSize', name: 'Household size', unit: 'people per household', ramp: 'blue', key: 'hhSize', src: C23(1), fmt: (v) => v.toFixed(1) },
@@ -106,7 +106,7 @@ for (const l of LENSES) {
     l.lo = v[Math.floor(v.length * 0.04)]; l.hi = v[Math.ceil(v.length * 0.96) - 1]; l.nat = NAT[l.key];
   } else if (l.natKey) l.nat = NAT[l.natKey];
   l.t = (v) => l.log ? (Math.log(Math.max(v, l.lo)) - Math.log(l.lo)) / (Math.log(l.hi) - Math.log(l.lo)) : (v - l.lo) / (l.hi - l.lo);
-  l.value = (i) => zone[i] !== 1 ? null : l.key ? (D[dist[i]].d ? D[dist[i]].d[l.key] : null) : l.hexFn(i);
+  l.value = (i) => { if (zone[i] !== 1) return null; if (!l.key) return l.hexFn(i); const x = D[dist[i]]; return x.d ? x.d[l.key] : x.p && x.p[l.key] != null ? x.p[l.key] : null; };
 }
 const lensById = Object.fromEntries(LENSES.map((l) => [l.id, l]));
 
@@ -135,7 +135,7 @@ function computeLensColours(l) {
     let c;
     if (sea(i)) c = [14, 32, 46];
     else if (zone[i] !== 1) c = zone[i] === 2 ? [58, 64, 60] : [40, 46, 43];
-    else { const v = l.value(i); c = v == null ? [86, 93, 89] : ramp(l.ramp, l.t(v)); }
+    else { const v = l.value(i); c = v == null ? [104, 110, 106] : ramp(l.ramp, l.t(v)); }
     colL[i * 3] = c[0]; colL[i * 3 + 1] = c[1]; colL[i * 3 + 2] = c[2];
   }
 }
@@ -240,7 +240,7 @@ function paint(g, k, ox, oy, c0, c1, r0, r1, detail) {
     const i = r * COLS + c, x = (HX[i] - ox) * k, y = (HY[i] - oy) * k;
     g.beginPath(); g.moveTo(x + cx[0], y + cy[0]); for (let m = 1; m < 6; m++) g.lineTo(x + cx[m], y + cy[m]); g.closePath();
     g.fillStyle = `rgb(${col[i * 3]},${col[i * 3 + 1]},${col[i * 3 + 2]})`; g.fill();
-    if (!sea(i) && (zone[i] === 2 || (S.lens && zone[i] === 1 && S.lens.value(i) == null))) { g.fillStyle = pat; g.fill(); }
+    if (!sea(i) && zone[i] === 2) { g.fillStyle = pat; g.fill(); }
   }
   if (shade && !S.lens) { // hillshade, one image pixel per km of world space
     const x0 = clamp(HX[r0 * COLS + c0] - HW * 1.5, 0, shade.width), y0 = clamp(HY[r0 * COLS] - HW, 0, shade.height), x1 = clamp(HX[r0 * COLS + c1] + HW * 1.5, 0, shade.width), y1 = clamp(HY[r1 * COLS] + HW, 0, shade.height);
@@ -551,6 +551,13 @@ function panelDistrict(d) {
     } else if (tab === 'home') {
       h += `<div class="sec">Home</div>` + row('Pakka (brick or concrete) homes', x.pakka, 'pakka') + row('Lit by grid electricity', x.elec, 'elec') + row('Lit by solar panels', x.solar, 'solar') + row('Cook with gas', x.gas, 'gas') + row('Cook with wood', x.wood, 'wood') + row('Drinking water inside the home', x.waterIn, 'waterIn') + row('Tap water', x.tap, 'tap') + row('Flush toilet', x.flush, 'flush') + row('No toilet', x.noToilet, 'noToilet', 60) + row('Renting', x.rented, 'rented', 50) + row('One-room homes', x.oneRoom, 'oneRoom');
     }
+  } else if (d.p && d.p.src === 'ajk23') { const q = d.p;
+    h += `<div class="big"><div><b>${short(q.pop)}</b><span>People · 2023</span></div><div><b>${q.urban.toFixed(0)}%</b><span>Urban</span></div><div><b>${(q.growth >= 0 ? '+' : '') + q.growth.toFixed(2)}%</b><span>Growth / year</span></div></div>`;
+    h += `<div class="sec">People</div>` + row('Living in urban areas', q.urban, 'urban') + row('Growth per year, 2017–23', Math.max(0, q.growth), 'growth', 6, () => q.growth.toFixed(2) + '%') + `<div class="key">${num(q.pop)} people in 2023 (${num(q.male)} men, ${num(q.female)} women) · about ${short(q.pop2017)} in 2017</div>`;
+    h += `<div class="note">Census 2023 district figures for Azad Jammu &amp; Kashmir, as published by the AJ&amp;K Bureau of Statistics. Only population is available by district; literacy, work and housing tables have not been published, so those lenses are grey here.</div>`;
+  } else if (d.p && d.p.src === 'gb17') { const q = d.p;
+    h += `<div class="big"><div><b>${short(q.pop2017)}</b><span>People · 2017</span></div><div><b>${num(q.area)}</b><span>km²</span></div><div><b>${q.density2017.toFixed(0)}</b><span>per km² · 2017</span></div></div>`;
+    h += `<div class="note">${q.parent ? `In 2017 ${esc(d.name)} was part of ${esc(q.parent)} district; these are ${esc(q.parent)}’s figures. ` : ''}Census 2017 figures, as published by the Gilgit-Baltistan Planning &amp; Development Department. Census 2023 district figures for Gilgit-Baltistan have not been published in a source that could be verified, so the census lenses are grey here. Hex populations are a WorldPop 2020 model estimate (${short(d.popWorldPop2020)} for this district’s hexes).</div>`;
   } else {
     h += `<div class="big"><div><b>${short(d.popWorldPop2020)}</b><span>People · 2020 est.</span></div><div><b>${num(d.hexes * grid.hexArea)}</b><span>km² (hex area)</span></div><div><b>${num(d.emax)} m</b><span>Highest point</span></div></div>`;
     h += `<div class="note">District tables from Census 2023 have not been published for ${esc(provName(d.prov))}, so the census lenses show no data here. The population figure is a WorldPop 2020 model estimate, not a census count.</div>`;
@@ -630,7 +637,7 @@ function setLens(id, quiet) {
     const natT = l.nat != null ? clamp(l.t(l.nat), 0, 1) : null;
     lg.innerHTML = `<h3>${l.name}${l.est ? '<span class="est">estimate</span>' : ''}</h3><div class="u">${l.unit}</div><div class="bar" style="background:${grad}">${natT != null ? `<b style="left:calc(${natT * 100}% - 1px)"></b>` : ''}</div>` +
       `<div class="ticks"><span>≤ ${l.fmt(l.lo)}</span><span>${l.fmt(mid)}</span><span>≥ ${l.fmt(l.hi)}</span></div>` + (l.nat != null ? `<div class="nat">Pakistan: <b>${l.fmt(l.nat)}</b> (white tick)</div>` : '') +
-      (l.key ? `<div class="nd"><i></i>Hatched: no published district tables (Azad J&amp;K, Gilgit-Baltistan)</div>` : '') + `<div class="src">${l.key ? 'By district. ' : ''}${l.src}</div>`;
+      (l.key ? `<div class="nd"><i></i>Grey: no published district figure (${l.key === 'urban' || l.key === 'growth' ? 'Gilgit-Baltistan' : 'Azad J&amp;K, Gilgit-Baltistan'})</div>` : '') + `<div class="src">${l.key ? 'By district. ' : ''}${l.src}</div>`;
     lg.hidden = false; }
   if (!quiet) saveHash();
 }
@@ -654,6 +661,8 @@ function setLens(id, quiet) {
 // ───────────────────────────────────────────────────────────── about / sources
 const SOURCES = [
   ['Census 2023', 'Pakistan Bureau of Statistics. 7th Population and Housing Census, province and district tables 1, 2, 5, 12, 14, 18, 20, 22–25 (retrieved from archived copies of pbs.gov.pk).', 'Population, growth, urban share, cities, age groups, literacy, schooling, work, migration, housing', 'Official statistics'],
+  ['Azad J&K districts', 'AJ&K Bureau of Statistics, “Azad Jammu & Kashmir at a Glance 2025”, citing Census 2023.', 'District population, urban share and growth in Azad J&K', 'Official statistics'],
+  ['Gilgit-Baltistan districts', 'Planning & Development Department, Government of Gilgit-Baltistan, “Gilgit-Baltistan at a Glance 2022”, citing Census 2017 (archived copy).', 'District population and area in Gilgit-Baltistan', 'Official statistics'],
   ['District boundaries', 'OCHA / World Food Programme, Pakistan subnational administrative boundaries (2022), via the Humanitarian Data Exchange.', '160 districts and seven provinces and territories', 'CC BY-IGO'],
   ['Outer outline', 'Natural Earth 10 m, Pakistan point-of-view boundary set.', 'Extent of the hatched areas', 'Public domain'],
   ['Neighbours, rivers, lakes', 'Natural Earth 10 m cultural and physical vectors.', 'Context map and water', 'Public domain'],
@@ -679,7 +688,7 @@ function openAbout() {
   <h3>What is measured and what is estimated</h3><ul>
   <li><b>Measured:</b> every district figure comes straight from Census 2023 tables. District values were added up and checked against the province totals printed in the same tables; all of them match. National checks: ${num(NAT.pop)} people, literacy ${NAT.lit}%, ${num(NAT.oosc)} children out of school.</li>
   <li><b>Estimated:</b> the population of a single hex. The census gives totals per district; a satellite-based model (WorldPop 2020) spreads each district’s 2023 total across its hexes. Treat hex figures as rough.</li>
-  <li><b>Azad Jammu &amp; Kashmir and Gilgit-Baltistan</b> are not in the published 2023 district tables, so the census lenses are hatched there. Their population figures are WorldPop 2020 model estimates and are labelled as such.</li>
+  <li><b>Azad Jammu &amp; Kashmir and Gilgit-Baltistan</b> are part of the map and are not in the Bureau of Statistics’ published 2023 district tables. For Azad J&amp;K the map uses the Census 2023 district populations published by the AJ&amp;K Bureau of Statistics (population, urban share and growth only). For Gilgit-Baltistan it shows Census 2017 district populations from the Gilgit-Baltistan government; four districts created since then show their 2017 parent’s figures. Where no district figure exists a lens is plain grey. Grey means missing data, not a different status; only hatching marks areas Pakistan does not administer.</li>
   <li><b>City view:</b> selecting a city highlights the hexes it most plausibly fills, growing outward from its centre through the most populated neighbouring hexes until the modelled people match the census figure. The buildings, fields and trees are drawn from each hex’s data and are not a street map.</li>
   <li><b>Workforce</b> is by employment status (wage, self-employed, employer, farm, family help). The census does not publish occupation or industry for districts.</li>
   <li><b>Power plants</b> come from a 2021 global list, so recent plants are missing and some capacities are understated. It is the weakest layer here.</li>

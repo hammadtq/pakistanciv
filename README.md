@@ -49,6 +49,8 @@ The raw downloads are not in this repository. The fetch steps for the first sour
 | Layer | Source | Licence |
 |---|---|---|
 | Population, age, literacy, work, housing, cities | Census 2023, Pakistan Bureau of Statistics, tables 1, 2, 5, 12, 14, 18, 20, 22-25 | Official statistics |
+| Azad J&K district population | AJ&K Bureau of Statistics, "AJ&K at a Glance 2025", citing Census 2023 | Official statistics |
+| Gilgit-Baltistan district population | GB Planning & Development Department, "Gilgit-Baltistan at a Glance 2022", citing Census 2017 | Official statistics |
 | District boundaries | OCHA / World Food Programme, via the Humanitarian Data Exchange | CC BY-IGO |
 | Outline, neighbours, rivers, lakes | Natural Earth 10 m | Public domain |
 | Roads and railways | OpenStreetMap contributors | ODbL 1.0 |
@@ -61,7 +63,7 @@ The raw downloads are not in this repository. The fetch steps for the first sour
 | Power plants | WRI Global Power Plant Database v1.3.0 (2021) | CC BY 4.0 |
 | Landmark coordinates | English Wikipedia | CC BY-SA |
 
-Known limits: Azad J&K and Gilgit-Baltistan have no published 2023 district tables, so census lenses are hatched there.
+Known limits: the Bureau of Statistics has not published 2023 district tables for Azad J&K or Gilgit-Baltistan. Azad J&K uses the Census 2023 district populations published by its own Bureau of Statistics (population, urban share, growth); Gilgit-Baltistan shows Census 2017 district populations. Other lenses are plain grey there. Grey means missing data; only hatching marks areas Pakistan does not administer.
 Hex populations are modelled. The power plant list stops in 2021. The census gives employment status, not occupation.
 
 ## Licence

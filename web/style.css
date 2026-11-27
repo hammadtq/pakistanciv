@@ -134,6 +134,12 @@ table.alm th{cursor:pointer;position:sticky;top:0;background:#0e2a22} table.alm 
 table.alm tr[data-r]{cursor:pointer} table.alm tr[data-r]:hover td{background:rgba(217,182,98,.1)}
 #alm .tw{max-height:calc(100vh - 250px);overflow:auto;margin-top:8px}
 
+#consent{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#consent[hidden]{display:none}
+#consent p{margin:0;line-height:1.4} #consent a{color:var(--good)}
+#consent button{flex:none;padding:6px 14px;border-radius:6px;border:1px solid var(--line);color:var(--brass2);font-size:12px}
+#consent #consentYes{background:var(--brass);color:#1c1407;border-color:var(--brass);font-weight:600}
+
 @media (max-width:1180px){ .turn{display:none} .chip:nth-child(n+6){display:none} }
 @media (max-width:900px){ .chip:nth-child(n+4){display:none} .brand .t2{display:none} }
 @media (max-width:760px){

@@ -54,5 +54,34 @@
 <div id="about" hidden><div class="sheet"><button id="aboutClose" aria-label="Close">×</button><div id="aboutBody"></div></div></div>
 
 <script src="app.js"></script>
+
+<!-- Analytics: same Google Analytics property and consent rule as hammadtariq.com (ask first in EU timezones) -->
+<div id="consent" hidden>
+  <p>This page uses cookies to count visits. <a href="https://hammadtariq.com/privacy/" target="_blank" rel="noopener">Learn more</a></p>
+  <button id="consentYes">Accept</button><button id="consentNo">Decline</button>
+</div>
+<script>
+(function () {
+  var GA_ID = 'G-E94MM0Y3FH';
+  if (!/(^|\.)hammadtariq\.com$/.test(location.hostname)) return;   // not on local or preview copies
+  var EU = ['Europe/Vienna', 'Europe/Brussels', 'Europe/Sofia', 'Europe/Zagreb', 'Asia/Nicosia', 'Europe/Prague', 'Europe/Copenhagen', 'Europe/Tallinn',
+    'Europe/Helsinki', 'Europe/Paris', 'Europe/Berlin', 'Europe/Athens', 'Europe/Budapest', 'Europe/Dublin', 'Europe/Rome', 'Europe/Riga',
+    'Europe/Vilnius', 'Europe/Luxembourg', 'Europe/Malta', 'Europe/Amsterdam', 'Europe/Warsaw', 'Europe/Lisbon', 'Europe/Bucharest', 'Europe/Bratislava',
+    'Europe/Ljubljana', 'Europe/Madrid', 'Europe/Stockholm', 'Europe/London', 'Europe/Oslo', 'Europe/Zurich', 'Atlantic/Canary',
+    'Europe/Monaco', 'Europe/Andorra', 'Europe/San_Marino', 'Europe/Vatican'];
+  function isEU() { try { return EU.indexOf(Intl.DateTimeFormat().resolvedOptions().timeZone) !== -1; } catch (e) { return false; } }
+  function loadGA() {
+    if (document.getElementById('ga-script')) return;
+    var sc = document.createElement('script'); sc.id = 'ga-script'; sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(sc);
+    window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } window.gtag = gtag; gtag('js', new Date()); gtag('config', GA_ID);
+  }
+  function get() { try { return localStorage.getItem('cookie_consent'); } catch (e) { return null; } }
+  function set(v) { try { localStorage.setItem('cookie_consent', v); } catch (e) {} }
+  var bar = document.getElementById('consent');
+  document.getElementById('consentYes').onclick = function () { set('accepted'); bar.hidden = true; loadGA(); };
+  document.getElementById('consentNo').onclick = function () { set('declined'); bar.hidden = true; };
+  if (!isEU()) loadGA(); else { var c = get(); if (c === 'accepted') loadGA(); else if (c !== 'declined') bar.hidden = false; }
+})();
+</script>
 </body>
 </html>

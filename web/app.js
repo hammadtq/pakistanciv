@@ -738,5 +738,6 @@ function loadHash() { const q = new URLSearchParams(location.hash.slice(1)); let
 resize(); rebuildCache(); home(true); loadHash();
 (function loop(now) { if (anim) anim(now); if (needs) draw(); requestAnimationFrame(loop); })(performance.now());
 $('loading').classList.add('done'); setTimeout(() => $('loading').remove(), 600);
+window.__pk = { view, S, D, cities, vec, setLens, select, home, draw, size: () => [VW, VH] }; // used by tools/make_trailer.mjs
 window.__ready = true;
 })().catch((e) => { console.error(e); const l = document.getElementById('loading'); if (l) l.querySelector('.ld-sub').textContent = 'Could not load the map data: ' + e.message; });

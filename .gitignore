@@ -10,3 +10,4 @@ __pycache__/
 *.lines.json
 .DS_Store
 .claude/
+trailer/

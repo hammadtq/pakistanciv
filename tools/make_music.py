@@ -45,17 +45,17 @@ for ci, (root, notes) in enumerate(CHORDS):
     pad(f(root), st - 0.4, 7.2, 0.10, 0)
     for j, m in enumerate(notes):
         pad(f(m), st - 0.6, 7.6, 0.055, (j - 1.5) / 1.5)
-    if st >= 3.9:                                                    # arpeggio and pulse enter with the first map shot
+    if st >= 0:                                                    # arpeggio and pulse enter with the first map shot
         pat = [0, 2, 1, 3, 2, 1, 3, 2]
         for k in range(16):
             ts = st + k * BEAT / 2
-            if ts < 3.9 or ts > 27.6: continue
+            if ts < 3.6 or ts > 27.9: continue
             pluck(f(notes[pat[k % 8]] + (12 if k % 8 in (3, 6) else 0)), ts, 0.16 if k % 2 == 0 else 0.11, ((k % 4) - 1.5) / 2)
         for k in range(8):
             ts = st + k * BEAT
-            if 3.9 <= ts <= 27.2 and k % 4 in (0, 2): drum(ts, 0.5 if k % 4 == 0 else 0.3)
-for ts in (0.0, 3.9, 27.7): drum(ts, 0.62)                           # hits on the title, first shot and end card
-pluck(f(86), 27.7, 0.2, 0); pluck(f(81), 27.7, 0.16, -0.5); pluck(f(74), 27.7, 0.16, 0.5)
+            if 3.6 <= ts <= 27.5 and k % 4 in (0, 2): drum(ts, 0.5 if k % 4 == 0 else 0.3)
+for ts in (0.0, 3.6, 28.35): drum(ts, 0.62)                           # hits on the title, first shot and end card
+pluck(f(86), 28.35, 0.2, 0); pluck(f(81), 28.35, 0.16, -0.5); pluck(f(74), 28.35, 0.16, 0.5)
 
 def reverb(x):
     y = x.copy()
@@ -66,7 +66,7 @@ def reverb(x):
         y += 0.22 * c
     return y
 L, R = reverb(L), reverb(R)
-master = np.minimum(1, t / 0.6) * np.minimum(1, (DUR - t) / 1.8)
+master = np.minimum(1, t / 0.15) * np.minimum(1, (DUR - t) / 1.6)
 pk = max(np.abs(L).max(), np.abs(R).max())
 out = np.stack([L, R], 1) / pk * 0.82 * master[:, None]
 out = np.tanh(out * 1.25) / np.tanh(1.25)

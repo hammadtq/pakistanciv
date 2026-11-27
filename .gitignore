@@ -1,0 +1,12 @@
+# third-party downloads (large; some cannot be redistributed) and build intermediates
+data/raw/
+build/
+# reference material that is not ours to publish
+reference/
+# local notes and environment
+HANDOFF.md
+.venv/
+__pycache__/
+*.lines.json
+.DS_Store
+.claude/
